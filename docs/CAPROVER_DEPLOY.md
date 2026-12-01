@@ -15,7 +15,8 @@
 > → CapRover 1.16.0 (nginx + Docker Swarm) → `eventkita-web`, `eventkita-api`,
 > PostgreSQL `eventkita-db`, mailer SMTP lab.
 >
-> Domain: **https://eventkita.jehanbravemuslim.com** (sertifikat CA lab).
+> Domain lab: **https://eventkita.jehanbravemuslim.com** (sertifikat CA lab).
+> Akses publik sementara tanpa domain: Cloudflare Quick Tunnel — lihat §11.
 
 ---
 
@@ -144,6 +145,10 @@ default setelah setup), lalu:
    | `SMTP_PASS` | `<smtp-pass>` |
    | `SMTP_TLS_REJECT_UNAUTHORIZED` | `false` (CA mail lab) |
    | `SMTP_FROM` | `EventKita <eventkita@jehanbravemuslim.com>` |
+
+   > Untuk akses publik sementara tanpa domain, ganti `WEB_ORIGIN` dan
+   > `APP_ORIGIN` dengan URL Quick Tunnel (§11). Untuk domain tetap, gunakan
+   > domain yang sudah aktif di Cloudflare.
 
 4. **eventkita-web → Environment Variables**:
 
@@ -331,3 +336,75 @@ Backup juga file `.env`/secret CapRover di tempat aman. **Jangan commit** passwo
 - [x] Database migration + seed data demo.
 - [x] Mailer e-ticket + QR.
 - [x] SOP developer → end-user (dokumen ini).
+
+---
+
+## 11. Akses Publik Sementara (Cloudflare Quick Tunnel)
+
+Dipakai kalau domain/NS belum bisa diarahkan ke Cloudflare. Quick Tunnel
+mengekspos CapRover nginx lewat URL acak `*.trycloudflare.com` tanpa perlu
+public IP atau port forwarding.
+
+> Ini hanya untuk demo/akses cepat. URL berubah setiap service restart atau
+> VM reboot, dan tidak punya SLA. Untuk produksi, gunakan named tunnel + domain.
+
+### 11.1 Pasang service di VM
+
+Unit sudah tersedia di repo:
+
+```bash
+sudo cp deploy/cloudflared-quick.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now cloudflared-quick
+sudo systemctl status cloudflared-quick --no-pager
+```
+
+### 11.2 Ambil URL publik
+
+```bash
+sudo journalctl -u cloudflared-quick -n 100 --no-pager \
+  | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1
+```
+
+### 11.3 Arahkan aplikasi ke URL itu
+
+Di CapRover → `eventkita-api` → **Environment Variables**, set:
+
+| Variabel | Nilai |
+|---|---|
+| `APP_ORIGIN` | `https://<random>.trycloudflare.com` |
+| `WEB_ORIGIN` | `https://<random>.trycloudflare.com` |
+
+Simpan, lalu restart/redeploy `eventkita-api`. `COOKIE_SECURE` tetap `true`
+karena Quick Tunnel memakai HTTPS.
+
+Uji dari luar VM:
+
+```bash
+curl -fsS https://<random>.trycloudflare.com/api/health
+curl -I https://<random>.trycloudflare.com/
+```
+
+### 11.4 Batasan
+
+- URL berubah jika `cloudflared-quick` restart atau VM reboot.
+- Link e-ticket memakai `APP_ORIGIN`; kalau URL berubah, link lama mati.
+- URL bersifat publik. Ganti password admin default dan jangan sebarkan URL
+  bersama kredensial.
+- Email e-ticket tetap bergantung pada konfigurasi SMTP yang valid; Quick
+  Tunnel tidak memperbaiki SMTP.
+
+### 11.5 Setelah domain aktif
+
+Untuk `eventkita.nahejbrave.my.id`, named tunnel `proxmox` sudah disiapkan.
+Setelah NS registrar diarahkan ke Cloudflare dan zone menjadi **Active**:
+
+1. Pastikan ingress named tunnel: `eventkita.nahejbrave.my.id` →
+   `https://127.0.0.1:443`, `noTLSVerify: true`, Host header
+   `eventkita.jehanbravemuslim.com`.
+2. Set `APP_ORIGIN`/`WEB_ORIGIN` ke `https://eventkita.nahejbrave.my.id`.
+3. Nonaktifkan Quick Tunnel:
+   ```bash
+   sudo systemctl disable --now cloudflared-quick
+   ```
+4. Uji login dan API lewat domain.

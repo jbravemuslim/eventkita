@@ -1,0 +1,16 @@
+[Unit]
+Description=Cloudflare Quick Tunnel for EventKita (temporary public access)
+Documentation=https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Origin is CapRover nginx on this VM. The Host header must match the
+# eventkita-web custom domain configured in CapRover.
+ExecStart=/usr/bin/cloudflared --no-autoupdate --metrics 127.0.0.1:20244 tunnel --url https://127.0.0.1:443 --no-tls-verify --http-host-header eventkita.jehanbravemuslim.com
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

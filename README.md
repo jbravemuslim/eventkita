@@ -212,7 +212,8 @@ Dokploy Auto Deploy membangun image baru dan redeploy. Workflow GitHub Actions
 
 - [`docs/PROXMOX_DEPLOY.md`](docs/PROXMOX_DEPLOY.md) — Docker Compose + Caddy
   manual (legacy).
-- [`docs/CAPROVER_DEPLOY.md`](docs/CAPROVER_DEPLOY.md) — CapRover (legacy).
+- [`docs/CAPROVER_DEPLOY.md`](docs/CAPROVER_DEPLOY.md) — CapRover (legacy) +
+  Cloudflare Quick Tunnel untuk akses publik sementara (§11).
 - `docker-compose.yml` dan `deploy/caddy/Caddyfile` hanya untuk metode legacy.
 - `docker-compose.dev.yml` tetap dipakai untuk development lokal.
 
