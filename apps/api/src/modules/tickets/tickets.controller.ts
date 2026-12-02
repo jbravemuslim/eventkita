@@ -2,9 +2,9 @@ import {
   Body,
   Controller,
   Get,
-  Header,
   Param,
   Post,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -31,10 +31,10 @@ export class TicketsController {
   @Get(':code/qr.png')
   @UseGuards(JwtAuthGuard)
   @ApiCookieAuth()
-  @Header('Content-Type', 'image/png')
   @ApiOperation({ summary: 'Gambar QR code tiket' })
-  async qr(@Param('code') code: string): Promise<Buffer> {
-    return this.ticketsService.qrPng(code);
+  async qr(@Param('code') code: string): Promise<StreamableFile> {
+    const buffer = await this.ticketsService.qrPng(code);
+    return new StreamableFile(buffer, { type: 'image/png' });
   }
 
   @Post(':code/checkin')
