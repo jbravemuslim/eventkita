@@ -187,7 +187,7 @@ CapRover dipilih karena:
 - Mendukung service web, API, dan PostgreSQL dalam satu cluster.
 - Mempercepat demo karena aplikasi sudah berjalan di lingkungan tersebut.
 
-Dokploy tetap tersedia sebagai metode resmi/alternatif di repository
+Dokploy tetap tersedia sebagai metode alternatif/migrasi di repository
 (`docs/DOKPLOY_DEPLOY.md`) dan menjadi target migrasi berikutnya.
 
 ### 7.3 Konfigurasi Penting

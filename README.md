@@ -147,12 +147,12 @@ dan hanya domain web yang diekspos Traefik/Cloudflare. Tidak ada CORS.
 
 ---
 
-## Deploy production (Dokploy — metode resmi/alternatif)
+## Deploy production (CapRover aktif, Dokploy alternatif)
 
 > **Status demo Kelompok 10 saat ini:** aplikasi berjalan di **CapRover** pada VM
 > Proxmox VE dan diakses publik lewat **Cloudflare Quick Tunnel** karena domain
-> utama masih menunggu perubahan NS di registrar. Dokploy adalah metode resmi
-> yang didokumentasikan di repo ini dan menjadi target migrasi berikutnya.
+> utama masih menunggu perubahan NS di registrar. CapRover adalah metode yang
+> dipakai untuk demo; Dokploy menjadi target migrasi berikutnya.
 
 ### CI/CD CapRover (aktif untuk demo)
 
