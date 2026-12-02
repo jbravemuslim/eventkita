@@ -9,8 +9,8 @@
 | **Konteks** | Panitia acara sekolah (pentas seni, turnamen olahraga, seminar) membutuhkan platform pendaftaran peserta dan pembuatan e-ticket/QR code secara otomatis. |
 | **Tech stack** | CapRover / Dokploy + Next.js + NestJS + PostgreSQL + Mailer (Nodemailer) |
 | **Repository** | `https://github.com/jbravemuslim/eventkita` |
-| **Deployment demo** | CapRover di VM Proxmox VE, diakses lewat Cloudflare Quick Tunnel |
-| **Domain** | `eventkita.nahejbrave.my.id` disiapkan, tetapi masih menunggu perubahan NS di registrar |
+| **Deployment demo** | CapRover di VM Proxmox VE, diakses lewat Cloudflare Named Tunnel |
+| **Domain** | `https://jehanbrave.my.id` — aktif, NS Cloudflare `keaton.ns.cloudflare.com` / `marge.ns.cloudflare.com` |
 
 ### Anggota Kelompok
 
@@ -95,9 +95,9 @@ Event demo lama diubah menjadi `DRAFT` agar tidak tampil di halaman publik.
            │
            ▼
 ┌─────────────────────┐        ┌──────────────────────┐
-│ Cloudflare Quick    │        │ Cloudflare Named     │
-│ Tunnel (demo)       │        │ Tunnel (domain,      │
-│                     │        │ menunggu NS)         │
+│ Cloudflare Named    │        │ Cloudflare Quick     │
+│ Tunnel (utama)      │        │ Tunnel (fallback)    │
+│ jehanbrave.my.id    │        │ *.trycloudflare.com  │
 └──────────┬──────────┘        └──────────┬───────────┘
            │                              │
            └──────────────┬───────────────┘
@@ -138,7 +138,7 @@ Event demo lama diubah menjadi `DRAFT` agar tidak tampil di halaman publik.
 | Mailer | Nodemailer | Mengirim e-ticket dan QR code ke email peserta |
 | QR | `qrcode` | Membuat QR code dari token tiket |
 | PaaS | CapRover | Menjalankan service web, API, dan database |
-| Tunnel | Cloudflare Quick Tunnel | Akses publik sementara tanpa domain |
+| Tunnel | Cloudflare Named Tunnel `proxmox` + Quick Tunnel fallback | Akses HTTPS domain tetap; Quick Tunnel untuk cadangan demo |
 
 ---
 
@@ -170,13 +170,13 @@ Event demo lama diubah menjadi `DRAFT` agar tidak tampil di halaman publik.
 | VM | Ubuntu, IP `192.168.17.128` |
 | PaaS | CapRover `http://192.168.17.128:3000` |
 | Service | `eventkita-web`, `eventkita-api`, `eventkita-db` |
-| Akses publik | Cloudflare Quick Tunnel (sementara) |
-| URL demo | `https://july-cruise-reviews-asks.trycloudflare.com` |
+| Akses publik | Cloudflare Named Tunnel `proxmox` (domain tetap) |
+| URL demo | `https://jehanbrave.my.id` |
+| URL fallback | `https://july-cruise-reviews-asks.trycloudflare.com` (Quick Tunnel, sementara) |
 
-> URL Quick Tunnel bersifat sementara. Jika service tunnel atau VM restart,
-> URL dapat berubah. Untuk domain tetap, Named Tunnel
-> `eventkita.nahejbrave.my.id` sudah disiapkan, tetapi perubahan NS registrar
-> masih menunggu tindakan penyedia domain.
+> Domain `jehanbrave.my.id` sudah aktif di Cloudflare dan mengarah ke Named
+> Tunnel `proxmox` → `https://127.0.0.1:443` (CapRover nginx). Quick Tunnel
+> tetap aktif sebagai fallback demo; URL-nya dapat berubah setelah restart.
 
 ### 7.2 Alasan Menggunakan CapRover
 
@@ -192,8 +192,11 @@ Dokploy tetap tersedia sebagai metode alternatif/migrasi di repository
 
 ### 7.3 Konfigurasi Penting
 
-- `APP_ORIGIN` dan `WEB_ORIGIN` diarahkan ke URL publik Quick Tunnel.
+- `APP_ORIGIN` dan `WEB_ORIGIN` diarahkan ke `https://jehanbrave.my.id`.
 - `COOKIE_SECURE=true` karena aplikasi diakses lewat HTTPS.
+- Domain publik diterminasi TLS di Cloudflare, lalu diteruskan ke CapRover
+  melalui Named Tunnel `proxmox` dengan `noTLSVerify: true` dan HTTP Host
+  header origin `eventkita.jehanbravemuslim.com`.
 - `API_INTERNAL_URL` di web diarahkan ke service API CapRover:
   `http://srv-captain--eventkita-api:4000`.
 - Database menggunakan PostgreSQL 16 di dalam CapRover.
@@ -252,13 +255,30 @@ Password demo tidak disimpan di repo publik; diberikan terpisah saat presentasi.
 | 9 | Verifikasi pembayaran | **Berhasil** | Order menjadi `PAID`; tiket menjadi `ACTIVE` |
 | 10 | Check-in peserta | **Berhasil** | Tiket menjadi `USED`; check-in tercatat; percobaan ulang 409 |
 
-Pengujian dilakukan pada URL Quick Tunnel aktif, commit `4afb0ed`, dan pipeline
-run `46815740643`. Data uji: order `EVT-1XV8FUAV`, tiket
+Pengujian awal dilakukan pada URL Quick Tunnel aktif, commit `4afb0ed`, dan
+pipeline run `46815740643`. Data uji: order `EVT-1XV8FUAV`, tiket
 `TKT-P6OAB9QSCI`, event **Pentas Seni & Kreativitas Siswa 2026**.
-Link e-ticket pada email mengarah ke URL aktif:
+Link e-ticket pada email saat itu mengarah ke URL Quick Tunnel
 `https://july-cruise-reviews-asks.trycloudflare.com/tickets/TKT-P6OAB9QSCI`.
 
-### 10.1 Bukti Pipeline CI/CD
+### 10.1 Pengujian domain tetap
+
+Pengujian dilakukan pada 2 Desember 2026 melalui `https://jehanbrave.my.id`
+dengan commit aplikasi `fd98c2f` dan Named Tunnel `proxmox`.
+
+| No | Pengujian | Hasil | Catatan |
+|---|---|---|---|
+| 1 | NS/zone Cloudflare | **Berhasil** | `jehanbrave.my.id` memakai `keaton.ns.cloudflare.com` dan `marge.ns.cloudflare.com`; zone aktif |
+| 2 | Landing page HTTPS | **Berhasil** | `GET https://jehanbrave.my.id/` → HTTP 200 |
+| 3 | API health | **Berhasil** | `GET /api/health` → HTTP 200, `{"status":"ok","database":"up"}` |
+| 4 | Login + cookie | **Berhasil** | Staff/peserta login 200; cookie `eventkita_session` domain `jehanbrave.my.id`, `Secure` |
+| 5 | Checkout tiket | **Berhasil** | Order `EVT-WBNLZSMT`, tiket `TKT-YJ5VELJG8A`, total Rp25.000 |
+| 6 | Email e-ticket | **Berhasil** | Email di IMAP berisi link `https://jehanbrave.my.id/tickets/TKT-YJ5VELJG8A` |
+| 7 | QR code | **Berhasil** | `GET /api/tickets/TKT-YJ5VELJG8A/qr.png` → 200 `image/png`, 480×480 |
+| 8 | Verifikasi pembayaran | **Berhasil** | Order menjadi `PAID`; tiket menjadi `ACTIVE` |
+| 9 | Check-in | **Berhasil** | Tiket menjadi `USED`; percobaan check-in ulang → HTTP 409 |
+
+### 10.2 Bukti Pipeline CI/CD
 
 | Item | Nilai |
 |---|---|
@@ -279,11 +299,11 @@ manual.
 
 ## 11. Kendala dan Catatan
 
-1. **Domain belum aktif.** Cloudflare zone `nahejbrave.my.id` masih berstatus
-   pending karena NS registrar belum diarahkan ke Cloudflare. Named Tunnel dan
-   CNAME sudah disiapkan, tetapi belum bisa digunakan.
-2. **Akses publik sementara.** Quick Tunnel digunakan agar aplikasi dapat
-   diakses lewat internet tanpa domain. URL dapat berubah setelah restart.
+1. **Domain tetap sudah aktif.** `jehanbrave.my.id` memakai NS Cloudflare dan
+   Named Tunnel `proxmox`; akses publik tidak lagi bergantung pada URL acak.
+2. **Quick Tunnel hanya fallback.** URL `*.trycloudflare.com` tetap aktif
+   sebagai cadangan demo dan dapat berubah setelah restart; link e-ticket baru
+   memakai domain tetap.
 3. **SMTP.** Mailer sudah diarahkan ke mail server yang aktif; kredensial
    disimpan di environment CapRover, bukan di repository.
 4. **Seed demo.** Seed membuat data contoh dan mengubah event demo lama menjadi
@@ -305,18 +325,18 @@ EventKita memenuhi kebutuhan tugas Kelompok 10 sebagai platform PaaS untuk
 sistem tiket event dan seminar sekolah. Aplikasi menyediakan pendaftaran
 peserta, pengelolaan acara, checkout tiket, verifikasi pembayaran, e-ticket
 dengan QR code, integrasi mailer, dan check-in panitia. Deployment demo
-berjalan di CapRover pada VM Proxmox, dapat diakses publik melalui Cloudflare
-Quick Tunnel, dan sudah memiliki pipeline CI/CD: `git push` memicu self-hosted
-runner GitHub Actions untuk build/redeploy API dan web. Dokploy dan domain
-tetap telah disiapkan sebagai langkah production berikutnya.
+berjalan di CapRover pada VM Proxmox, dapat diakses publik melalui domain tetap
+`https://jehanbrave.my.id` (Cloudflare Named Tunnel), dan sudah memiliki
+pipeline CI/CD: `git push` memicu self-hosted runner GitHub Actions untuk
+build/redeploy API dan web. Dokploy tetap menjadi alternatif/migrasi berikutnya.
 
 ---
 
 ## 13. Lampiran
 
 - [`README.md`](../README.md) — gambaran proyek, akun demo, dan cara menjalankan.
-- [`docs/CAPROVER_DEPLOY.md`](CAPROVER_DEPLOY.md) — deployment CapRover dan
-  Quick Tunnel.
+- [`docs/CAPROVER_DEPLOY.md`](CAPROVER_DEPLOY.md) — deployment CapRover,
+  Named Tunnel domain tetap, dan Quick Tunnel fallback.
 - [`docs/DOKPLOY_DEPLOY.md`](DOKPLOY_DEPLOY.md) — deployment Dokploy.
 - [`docker-compose.dokploy.yml`](../docker-compose.dokploy.yml) — konfigurasi
   Compose untuk Dokploy.
@@ -336,7 +356,7 @@ screenshot minimum jika waktu terbatas. Simpan file asli di
 |---|---|---|
 | 1. PaaS Platform | **Terpenuhi** — CapRover berjalan di VM Proxmox | Node Proxmox, VM, CapRover apps, service running |
 | 2. CI/CD Pipeline | **Terpenuhi** - `.github/workflows/deploy.yml` sukses di self-hosted runner; image `eventkita-api:13` dan `eventkita-web:9` | Runner online, workflow deploy, push commit, GitHub Actions sukses, build CapRover |
-| 3. Database & Networking | **Terpenuhi untuk demo** - PostgreSQL container + HTTPS Cloudflare Quick Tunnel; domain tetap masih menunggu NS | DB app/volume/query, tunnel service, HTTPS padlock, `curl -I` |
+| 3. Database & Networking | **Terpenuhi** - PostgreSQL container + HTTPS domain tetap `jehanbrave.my.id` melalui Cloudflare Named Tunnel | DB app/volume/query, tunnel service, HTTPS padlock, `curl -I` |
 | 4. Dokumentasi SOP | **Dokumen siap; screenshot menyusul** - laporan + checklist + diagram | Diagram arsitektur, diagram alur, langkah command, screenshot tiap tahap |
 
 > **Catatan:** pipeline memakai self-hosted runner karena CapRover berada di
@@ -362,9 +382,9 @@ screenshot minimum jika waktu terbatas. Simpan file asli di
 | 12 | Git push | Terminal `git push origin main` atau halaman commit GitHub + hash | 2 |
 | 13 | Actions run | Workflow berjalan hijau, triggered by commit yang sama | 2 |
 | 14 | Build CapRover | Log build sukses, image/tag baru, timestamp setelah push | 2 |
-| 15 | Cloudflare Tunnel | `systemctl status cloudflared-quick` aktif, log berisi URL publik | 3 |
-| 16 | HTTPS publik | Browser address bar + ikon gembok + URL `https://...trycloudflare.com` | 3 |
-| 17 | Bukti TLS | `curl -I https://...` → `HTTP/2 200`, atau detail certificate Cloudflare | 3 |
+| 15 | Cloudflare Named Tunnel | `systemctl status cloudflared` aktif, dashboard tunnel `proxmox` sehat, route `jehanbrave.my.id` | 3 |
+| 16 | HTTPS domain tetap | Browser address bar + ikon gembok + URL `https://jehanbrave.my.id` | 3 |
+| 17 | Bukti TLS | `curl -I https://jehanbrave.my.id` → `HTTP/2 200`, atau detail certificate Cloudflare | 3 |
 | 18 | Landing page | Empat acara sekolah tampil dari data seed terbaru | 4 |
 | 19 | E-ticket QR | Halaman `/tickets/...` dengan QR code dan status tiket | 4 |
 | 20 | Panel panitia | Daftar pesanan, tombol Setujui/Tolak, form check-in | 4 |
@@ -412,7 +432,7 @@ screenshot minimum jika waktu terbatas. Simpan file asli di
 - Untuk CI/CD, tunjukkan rantai yang sama: commit hash di GitHub Actions →
   build log CapRover → image/tag baru → halaman publik yang berubah.
 - Untuk HTTPS, tunjukkan ikon gembok dan detail certificate; jelaskan bahwa
-  TLS diterminasi di Cloudflare (Quick Tunnel) dan diteruskan ke CapRover.
+  TLS diterminasi di Cloudflare (Named Tunnel) dan diteruskan ke CapRover.
 - Beri caption di laporan, misalnya:
   `Gambar 5.3 - GitHub Actions run 46815740643 sukses setelah push commit
   4afb0ed, memicu build eventkita-api dan eventkita-web di CapRover.`

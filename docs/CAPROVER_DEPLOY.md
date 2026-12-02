@@ -1,13 +1,10 @@
 # SOP Deployment EventKita di PaaS CapRover
 
-> **METODE LAMA.** Workflow CapRover sudah tidak dipakai. Deployment resmi
-> sekarang memakai **Dokploy**: lihat
-> [`docs/DOKPLOY_DEPLOY.md`](DOKPLOY_DEPLOY.md).
->
-> Dokumen ini dipertahankan sebagai referensi metode CapRover. Workflow
-> `.github/workflows/deploy.yml` sudah dihapus; CI sekarang hanya typecheck +
-> build di `.github/workflows/ci.yml`, sedangkan deploy ditangani Dokploy
-> Auto Deploy.
+> **METODE AKTIF UNTUK DEMO KELOMPOK 10.** Deployment demo saat ini memakai
+> **CapRover** di VM Proxmox VE. Workflow CapRover
+> `.github/workflows/deploy.yml` aktif dan dijalankan oleh self-hosted runner
+> pada setiap push ke `main`. **Dokploy** tetap tersedia sebagai alternatif /
+> target migrasi: lihat [`docs/DOKPLOY_DEPLOY.md`](DOKPLOY_DEPLOY.md).
 
 > Kelompok 10 — Platform PaaS untuk Sistem Tiket Event & Seminar Sekolah
 >
@@ -16,7 +13,9 @@
 > PostgreSQL `eventkita-db`, mailer SMTP lab.
 >
 > Domain lab: **https://eventkita.jehanbravemuslim.com** (sertifikat CA lab).
-> Akses publik sementara tanpa domain: Cloudflare Quick Tunnel — lihat §11.
+> Domain publik aktif: **https://jehanbrave.my.id** melalui Cloudflare Named
+> Tunnel `proxmox` — lihat §11. Cloudflare Quick Tunnel tetap tersedia sebagai
+> fallback demo.
 
 ---
 
@@ -130,6 +129,11 @@ default setelah setup), lalu:
 1. **Apps** → buat `eventkita-api` (HTTP port `4000`) dan `eventkita-web` (HTTP port `3000`).
 2. **One-click Apps** → PostgreSQL `eventkita-db`; catat connection string internal.
 3. **eventkita-api → Environment Variables**:
+
+   > Untuk demo Kelompok 10 saat ini, `APP_ORIGIN`/`WEB_ORIGIN` memakai
+   > `https://jehanbrave.my.id`, sedangkan SMTP memakai
+   > `mail.nahejbrave.my.id:465` dan mailbox `eventkita@nahejbrave.my.id`.
+   > Nilai di bawah adalah contoh generik untuk lingkungan lab.
 
    | Variabel | Contoh |
    |---|---|
@@ -394,17 +398,28 @@ curl -I https://<random>.trycloudflare.com/
 - Email e-ticket tetap bergantung pada konfigurasi SMTP yang valid; Quick
   Tunnel tidak memperbaiki SMTP.
 
-### 11.5 Setelah domain aktif
+### 11.5 Domain aktif (konfigurasi saat ini)
 
-Untuk `eventkita.nahejbrave.my.id`, named tunnel `proxmox` sudah disiapkan.
-Setelah NS registrar diarahkan ke Cloudflare dan zone menjadi **Active**:
+Domain publik demo adalah **`https://jehanbrave.my.id`**. Nameserver domain
+sudah diarahkan ke Cloudflare (`keaton.ns.cloudflare.com` dan
+`marge.ns.cloudflare.com`), dan Named Tunnel `proxmox` sudah aktif.
 
-1. Pastikan ingress named tunnel: `eventkita.nahejbrave.my.id` →
-   `https://127.0.0.1:443`, `noTLSVerify: true`, Host header
-   `eventkita.jehanbravemuslim.com`.
-2. Set `APP_ORIGIN`/`WEB_ORIGIN` ke `https://eventkita.nahejbrave.my.id`.
-3. Nonaktifkan Quick Tunnel:
+1. Route publik Cloudflare Tunnel:
+   - Hostname: `jehanbrave.my.id`
+   - Service: `https://127.0.0.1:443`
+   - `noTLSVerify`: aktif
+   - HTTP Host header: `eventkita.jehanbravemuslim.com` (origin CapRover)
+2. `APP_ORIGIN` dan `WEB_ORIGIN` di `eventkita-api` diarahkan ke
+   `https://jehanbrave.my.id`; API direstart setelah perubahan.
+3. Quick Tunnel **tetap aktif** sebagai fallback demo. Nonaktifkan hanya setelah
+   domain dipastikan stabil:
    ```bash
    sudo systemctl disable --now cloudflared-quick
    ```
-4. Uji login dan API lewat domain.
+4. Uji dari luar VM:
+   ```bash
+   curl -fsS https://jehanbrave.my.id/api/health
+   curl -I https://jehanbrave.my.id/
+   ```
+5. Uji login, checkout, email e-ticket, QR, approve, dan check-in lewat domain.
+   Link e-ticket baru harus memakai `https://jehanbrave.my.id/tickets/<kode>`.

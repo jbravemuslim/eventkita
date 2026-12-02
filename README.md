@@ -15,8 +15,8 @@ Platform pendaftaran dan event ticketing untuk acara sekolah dan komunitas. Mono
 | **Judul** | Implementasi Platform PaaS untuk Sistem Tiket Event & Seminar Sekolah |
 | **Konteks** | Panitia acara sekolah (pentas seni, turnamen olahraga, seminar) membutuhkan pendaftaran peserta dan e-ticket/QR otomatis. |
 | **Tech stack** | CapRover / Dokploy + Next.js + NestJS + PostgreSQL + Mailer (Nodemailer) |
-| **Deployment demo** | CapRover di VM Proxmox + Cloudflare Quick Tunnel (sementara) |
-| **Domain** | Menunggu perubahan NS registrar; akses publik memakai Quick Tunnel |
+| **Deployment demo** | CapRover di VM Proxmox + Cloudflare Named Tunnel |
+| **Domain** | `https://jehanbrave.my.id` (aktif; NS Cloudflare `keaton`/`marge`) |
 
 Laporan lengkap: [`docs/LAPORAN_KELOMPOK_10.md`](docs/LAPORAN_KELOMPOK_10.md).
 
@@ -150,9 +150,10 @@ dan hanya domain web yang diekspos Traefik/Cloudflare. Tidak ada CORS.
 ## Deploy production (CapRover aktif, Dokploy alternatif)
 
 > **Status demo Kelompok 10 saat ini:** aplikasi berjalan di **CapRover** pada VM
-> Proxmox VE dan diakses publik lewat **Cloudflare Quick Tunnel** karena domain
-> utama masih menunggu perubahan NS di registrar. CapRover adalah metode yang
-> dipakai untuk demo; Dokploy menjadi target migrasi berikutnya.
+> Proxmox VE dan diakses publik lewat **Cloudflare Named Tunnel** di
+> **`https://jehanbrave.my.id`**. Cloudflare Quick Tunnel tetap aktif sebagai
+> fallback demo. CapRover adalah metode yang dipakai untuk demo; Dokploy menjadi
+> target migrasi berikutnya.
 
 ### CI/CD CapRover (aktif untuk demo)
 
@@ -199,7 +200,7 @@ Panduan langkah demi langkah (dengan penanda screenshot):
 - `DATABASE_URL` harus memakai host `db` dan password yang sama dengan
   `POSTGRES_PASSWORD`.
 - `COOKIE_SECURE=true` untuk production HTTPS.
-- `APP_ORIGIN` = URL publik aplikasi.
+- `APP_ORIGIN` = URL publik aplikasi (`https://jehanbrave.my.id` pada demo ini).
 - `SMTP_HOST/PORT/USER/PASS/FROM` memakai SMTP sungguhan. Mailpit hanya untuk
   development (`docker-compose.dev.yml`). Demo Kelompok 10 memakai
   `mail.nahejbrave.my.id:465` dengan mailbox `eventkita@nahejbrave.my.id`.
@@ -266,12 +267,15 @@ Dokploy, gunakan Auto Deploy dan workflow deploy CapRover tidak dijalankan.
 > akses lewat `http://IP-LAN`, scanner kamera tidak akan jalan; input kode
 > manual tetap tersedia.
 
-### Metode lama/alternatif
+### Metode aktif
+
+- [`docs/CAPROVER_DEPLOY.md`](docs/CAPROVER_DEPLOY.md) — CapRover + Cloudflare
+  Named Tunnel (domain tetap) dan Quick Tunnel fallback; metode demo Kelompok 10.
+
+### Metode alternatif/lama
 
 - [`docs/PROXMOX_DEPLOY.md`](docs/PROXMOX_DEPLOY.md) — Docker Compose + Caddy
   manual (legacy).
-- [`docs/CAPROVER_DEPLOY.md`](docs/CAPROVER_DEPLOY.md) — CapRover + Cloudflare
-  Quick Tunnel; metode yang dipakai untuk demo Kelompok 10 saat ini (§11).
 - `docker-compose.yml` dan `deploy/caddy/Caddyfile` hanya untuk metode legacy.
 - `docker-compose.dev.yml` tetap dipakai untuk development lokal.
 
@@ -279,6 +283,6 @@ Dokploy, gunakan Auto Deploy dan workflow deploy CapRover tidak dijalankan.
 
 ## Roadmap
 
-- Migrasi deployment ke Dokploy dan domain tetap setelah NS registrar aktif.
+- Migrasi deployment ke Dokploy; domain tetap `jehanbrave.my.id` sudah aktif.
 - Laporan/ekspor peserta, scanner kamera, dan pembayaran otomatis.
 - Hardening keamanan, backup terjadwal, dan monitoring.
