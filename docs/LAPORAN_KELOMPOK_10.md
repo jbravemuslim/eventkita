@@ -246,15 +246,17 @@ Password demo tidak disimpan di repo publik; diberikan terpisah saat presentasi.
 | 3 | API daftar acara sekolah | **Berhasil** | 4 event `PUBLISHED`; 4 event demo lama `DRAFT` |
 | 4 | Login admin/staff | **Berhasil** | Admin dan staff login HTTP 200; staff dapat membaca daftar pesanan |
 | 5 | Registrasi/login peserta | **Berhasil** | Registrasi HTTP 201; login peserta HTTP 200 dan cookie sesi aktif |
-| 6 | Checkout tiket | **Berhasil** | Order `EVT-DYKZC2NK`, 1 tiket, total Rp25.000 |
-| 7 | Email e-ticket | **Berhasil** | `EmailLog` = `SENT`; email ditemukan di IMAP dengan lampiran `e-ticket-TKT-CQTSWLQZLN.png` |
+| 6 | Checkout tiket | **Berhasil** | Order `EVT-1XV8FUAV`, 1 tiket, total Rp25.000 |
+| 7 | Email e-ticket | **Berhasil** | `EmailLog` = `SENT`; email ditemukan di IMAP dengan lampiran `e-ticket-TKT-P6OAB9QSCI.png` |
 | 8 | QR code tiket | **Berhasil** | Endpoint mengembalikan PNG 480x480; akses tanpa login 401 |
 | 9 | Verifikasi pembayaran | **Berhasil** | Order menjadi `PAID`; tiket menjadi `ACTIVE` |
 | 10 | Check-in peserta | **Berhasil** | Tiket menjadi `USED`; check-in tercatat; percobaan ulang 409 |
 
 Pengujian dilakukan pada URL Quick Tunnel aktif, commit `4afb0ed`, dan pipeline
-run `46815740643`. Data uji: order `EVT-DYKZC2NK`, tiket
-`TKT-CQTSWLQZLN`, event **Pentas Seni & Kreativitas Siswa 2026**.
+run `46815740643`. Data uji: order `EVT-1XV8FUAV`, tiket
+`TKT-P6OAB9QSCI`, event **Pentas Seni & Kreativitas Siswa 2026**.
+Link e-ticket pada email mengarah ke URL aktif:
+`https://july-cruise-reviews-asks.trycloudflare.com/tickets/TKT-P6OAB9QSCI`.
 
 ### 10.1 Bukti Pipeline CI/CD
 
