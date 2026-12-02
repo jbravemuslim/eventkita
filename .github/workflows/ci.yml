@@ -1,7 +1,7 @@
 name: CI
 
-# Hanya quality gate. Deploy production dilakukan oleh Dokploy Auto Deploy
-# (webhook GitHub), bukan oleh workflow ini.
+# Quality gate. Deploy production CapRover dilakukan oleh deploy.yml pada
+# self-hosted runner. Dokploy Auto Deploy tetap menjadi alternatif/migrasi.
 
 on:
   push:

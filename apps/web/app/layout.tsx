@@ -21,11 +21,11 @@ const sora = Sora({
 
 export const metadata: Metadata = {
   title: {
-    default: 'EventKita — Temukan Acara, Bangun Komunitas',
+    default: 'EventKita — Tiket Event & Seminar Sekolah',
     template: '%s · EventKita',
   },
   description:
-    'Temukan acara komunitas, seminar, workshop, dan pertunjukan di EventKita. Daftar tiket dan hadir di momen yang sedang terjadi.',
+    'Platform pendaftaran dan e-ticket untuk pentas seni, turnamen olahraga, seminar, dan workshop sekolah. Daftar acara sekolah dalam hitungan menit.',
 };
 
 export default function RootLayout({

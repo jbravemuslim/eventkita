@@ -27,6 +27,8 @@ export const driftImage =
   'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80';
 
 const categoryImages: Record<string, string> = {
+  'Pentas Seni':
+    'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1200&q=80',
   Seminar: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80',
   Workshop: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1200&q=80',
   Musik: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1200&q=80',
@@ -39,49 +41,49 @@ const defaultEventImage =
   'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1200&q=80';
 
 const defaultCategories: Omit<EventCategory, 'count'>[] = [
+  { code: 'PEN', name: 'Pentas Seni' },
+  { code: 'OLA', name: 'Olahraga' },
   { code: 'SEM', name: 'Seminar' },
   { code: 'WOR', name: 'Workshop' },
-  { code: 'MUS', name: 'Musik' },
   { code: 'KOM', name: 'Komunitas' },
-  { code: 'TEK', name: 'Teknologi' },
 ];
 
 export const fallbackEvents: LandingEvent[] = [
   {
+    id: 'fallback-pentas-seni',
+    slug: null,
+    title: 'Pentas Seni & Kreativitas Siswa',
+    category: 'Pentas Seni',
+    categoryCode: 'PEN',
+    location: 'Aula Sekolah',
+    date: '19 Des 2026',
+    image: categoryImages['Pentas Seni'],
+    alt: 'Panggung pentas seni siswa dengan lampu sorot',
+    price: 'Mulai Rp25.000',
+  },
+  {
+    id: 'fallback-futsal',
+    slug: null,
+    title: 'Turnamen Futsal Antar Kelas',
+    category: 'Olahraga',
+    categoryCode: 'OLA',
+    location: 'Lapangan Sekolah',
+    date: '10 Jan 2027',
+    image: categoryImages.Olahraga,
+    alt: 'Pertandingan futsal antar kelas di lapangan sekolah',
+    price: 'Mulai Rp15.000',
+  },
+  {
     id: 'fallback-seminar',
     slug: null,
-    title: 'Seminar Teknologi Komunitas',
-    category: 'Teknologi',
-    categoryCode: 'TEK',
-    location: 'Jakarta',
-    date: '12 Des 2026',
-    image: categoryImages.Teknologi,
-    alt: 'Peserta seminar teknologi di ruang komunitas',
-    price: 'Mulai Rp50.000',
-  },
-  {
-    id: 'fallback-workshop',
-    slug: null,
-    title: 'Workshop Produk Digital',
-    category: 'Workshop',
-    categoryCode: 'WOR',
-    location: 'Bandung',
-    date: '21 Nov 2026',
-    image: categoryImages.Workshop,
-    alt: 'Peserta workshop berdiskusi di meja panjang',
-    price: 'Mulai Rp75.000',
-  },
-  {
-    id: 'fallback-musik',
-    slug: null,
-    title: 'Festival Musik Lokal',
-    category: 'Musik',
-    categoryCode: 'MUS',
-    location: 'Yogyakarta',
-    date: '5 Des 2026',
-    image: categoryImages.Musik,
-    alt: 'Penonton festival musik lokal',
-    price: 'Mulai Rp100.000',
+    title: 'Seminar Literasi Digital',
+    category: 'Seminar',
+    categoryCode: 'SEM',
+    location: 'Aula Sekolah',
+    date: '24 Jan 2027',
+    image: categoryImages.Seminar,
+    alt: 'Peserta seminar literasi digital di aula sekolah',
+    price: 'Mulai Rp40.000',
   },
 ];
 

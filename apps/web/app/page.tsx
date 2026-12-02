@@ -13,9 +13,9 @@ import { getPublicEvents } from '@/lib/api';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: { absolute: 'EventKita — Temukan Acara, Bangun Komunitas' },
+  title: { absolute: 'EventKita — Tiket Event & Seminar Sekolah' },
   description:
-    'Temukan acara komunitas, seminar, workshop, dan pertunjukan di EventKita. Daftar tiket dan hadir di momen yang sedang terjadi.',
+    'Platform pendaftaran dan e-ticket untuk pentas seni, turnamen olahraga, seminar, dan workshop sekolah. Daftar acara sekolah dalam hitungan menit.',
 };
 
 export default async function EventkitaHomePage() {
@@ -47,8 +47,8 @@ export default async function EventkitaHomePage() {
               <h2
                 className={`${styles.display} max-w-[22ch] text-[clamp(24px,3.6vw,52px)] font-semibold leading-[1.1] text-balance`}
               >
-                Temukan acara yang dekat, daftar dalam hitungan menit, dan jadi bagian dari{' '}
-                <span className="text-amber">momen yang sedang terjadi</span>.
+                Temukan acara sekolah yang dekat, daftar dalam hitungan menit, dan jadi bagian dari{' '}
+                <span className="text-amber">momen sekolah yang sedang terjadi</span>.
               </h2>
               <div className="mt-16">
                 <span
@@ -76,8 +76,9 @@ export default async function EventkitaHomePage() {
               Acara pilihan
             </h2>
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-ink-secondary">
-              Acara yang sedang dibuka di EventKita. Lempar kartu untuk melihat pilihan
-              lainnya, lalu buka detail untuk melihat tiket dan lokasinya.
+              Acara sekolah yang sedang dibuka di EventKita. Dari pentas seni sampai
+              turnamen olahraga, lempar kartu untuk melihat pilihan lainnya, lalu buka
+              detail untuk melihat tiket dan lokasinya.
             </p>
             {apiEvents.length === 0 ? (
               <p className={`${styles.label} mt-6 text-[9px] text-muted`}>
@@ -193,8 +194,9 @@ export default async function EventkitaHomePage() {
               Mulai dari sini<span className="text-teal-light">.</span>
             </h2>
             <p className={`${styles.label} leading-loose text-muted`}>
-              Dari komunitas untuk komunitas. Temukan acara, daftar, dan jadi bagian dari
-              momen yang sedang terjadi. Punya acara sendiri? EventKita siap membantu.
+              Dari panitia untuk siswa. Temukan acara sekolah, daftar, dan dapatkan
+              e-ticket. Punya acara sekolah? EventKita siap membantu panitia mengelola
+              pendaftaran dan check-in.
             </p>
           </div>
           <div className="flex flex-wrap gap-4">

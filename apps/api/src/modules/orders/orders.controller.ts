@@ -30,6 +30,15 @@ export class OrdersController {
     return this.ordersService.create(user.id, dto);
   }
 
+  @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('STAFF', 'ADMIN')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Daftar semua pesanan untuk panel panitia' })
+  listAll() {
+    return this.ordersService.listAll();
+  }
+
   @Get('mine')
   @UseGuards(JwtAuthGuard)
   @ApiCookieAuth()

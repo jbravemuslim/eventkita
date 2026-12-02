@@ -76,11 +76,11 @@ export class MailerService {
 <html lang="id"><body style="margin:0;background:#0b0b0b;color:#e7e7ea;font-family:Segoe UI,Roboto,Arial,sans-serif">
   <div style="max-width:560px;margin:0 auto;padding:28px">
     <p style="letter-spacing:.18em;font-weight:700;color:#f4f4f5;margin:0 0 4px">EVENT<span style="color:#f59e0b">KITA</span>.</p>
-    <p style="color:#a1a1aa;margin:0 0 24px;font-size:13px">Platform pendaftaran &amp; event ticketing komunitas</p>
+    <p style="color:#a1a1aa;margin:0 0 24px;font-size:13px">Platform pendaftaran &amp; e-ticket event sekolah</p>
 
     <div style="background:#111113;border:1px solid #27272a;border-radius:16px;padding:24px">
       <p style="margin:0 0 6px;color:#a1a1aa;font-size:13px">Halo ${payload.recipientName},</p>
-      <h1 style="margin:0 0 18px;font-size:24px;line-height:1.2">E-ticket kamu sudah aktif</h1>
+      <h1 style="margin:0 0 18px;font-size:24px;line-height:1.2">E-ticket kamu sudah dibuat</h1>
 
       <table style="width:100%;border-collapse:collapse;font-size:14px">
         <tr><td style="padding:8px 0;color:#a1a1aa">Acara</td><td style="padding:8px 0;text-align:right;font-weight:600">${payload.eventTitle}</td></tr>
@@ -104,7 +104,7 @@ export class MailerService {
     </div>
 
     <p style="color:#71717a;font-size:12px;margin-top:22px">
-      Pembayaran diverifikasi manual oleh panitia. Jangan bagikan QR ini kepada orang lain.
+      Tiket akan aktif setelah pembayaran diverifikasi panitia. Jangan bagikan QR ini kepada orang lain.
     </p>
   </div>
 </body></html>`;

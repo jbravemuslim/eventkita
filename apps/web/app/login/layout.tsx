@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
   title: 'Masuk',
-  description: 'Masuk ke portal EventKita untuk melihat tiket, acara, dan momen yang tersimpan.',
+  description: 'Masuk ke portal EventKita untuk melihat e-ticket dan acara sekolahmu.',
   robots: { index: false, follow: false },
 };
 

@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# LEGACY: deploy satu app EventKita ke CapRover memakai CapRover API v2.
-# Tidak dipakai lagi oleh workflow CI. Deployment resmi memakai Dokploy
-# Auto Deploy (lihat docs/DOKPLOY_DEPLOY.md).
+# Deploy satu app EventKita ke CapRover memakai CapRover API v2.
+# Dipakai oleh .github/workflows/deploy.yml pada self-hosted runner di VM lab.
+# Dokploy Auto Deploy tetap menjadi alternatif/migrasi berikutnya
+# (lihat docs/DOKPLOY_DEPLOY.md).
 #
-# Sebelumnya dipakai oleh .github/workflows/deploy.yml (sudah dihapus) di
-# self-hosted runner (VM lab). Tidak butuh CapRover CLI / action pihak ketiga;
-# cukup curl, tar, python3.
+# Tidak butuh CapRover CLI / action pihak ketiga; cukup curl, tar, python3.
 #
 # Env wajib:
 #   CAPROVER_URL       contoh: http://127.0.0.1:3000

@@ -50,7 +50,7 @@ export function AuthShell({
             </div>
 
             <div className="mt-20 max-w-2xl">
-              <p className={`${styles.label} text-amber`}>Dari komunitas, untuk komunitas</p>
+              <p className={`${styles.label} text-amber`}>Dari panitia, untuk siswa</p>
               <h2
                 className={`${styles.display} mt-5 text-[clamp(42px,6.4vw,96px)] font-semibold uppercase leading-[0.88] text-ink`}
               >
@@ -61,8 +61,8 @@ export function AuthShell({
                 <span className="text-amber">di sini.</span>
               </h2>
               <p className="mt-6 max-w-md text-sm leading-7 text-ink-secondary">
-                Satu pintu untuk menemukan acara, menyimpan tiket, dan bertemu orang-orang
-                yang sedang membangun sesuatu di sekitarmu.
+                Satu pintu untuk menemukan acara sekolah, menyimpan e-ticket, dan
+                mempersiapkan hari acara bersama teman-temanmu.
               </p>
             </div>
 

@@ -45,6 +45,11 @@ export class TicketsService {
     if (ticket.status === 'VOID') {
       throw new ConflictException('Tiket sudah tidak berlaku');
     }
+    if (ticket.status !== 'ACTIVE') {
+      throw new ConflictException(
+        'Tiket belum aktif. Verifikasi pembayaran terlebih dahulu.',
+      );
+    }
 
     const updated = await this.prisma.ticket.update({
       where: { id: ticket.id },

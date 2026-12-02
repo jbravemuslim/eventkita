@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
   title: 'Dashboard Anggota',
-  description: 'Portal anggota EventKita untuk profil, tiket, dan acara mendatang.',
+  description: 'Portal peserta EventKita untuk profil, e-ticket, dan acara sekolah mendatang.',
   robots: { index: false, follow: false },
 };
 

@@ -31,8 +31,8 @@ export function SiteFooter() {
               Kembali ke <span className="text-amber">acara.</span>
             </h2>
             <p className="mt-5 max-w-md text-sm leading-7 text-ink-secondary">
-              Dari komunitas untuk komunitas. Temukan acara, daftar, dan jadi bagian dari
-              momen yang sedang terjadi.
+              Dari panitia untuk siswa. Temukan acara sekolah, daftar, dan dapatkan
+              e-ticket dalam satu alur.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
@@ -87,7 +87,7 @@ export function SiteFooter() {
           <span className={`${styles.label}`}>© {new Date().getFullYear()} EventKita</span>
           <div className={`${styles.label} flex flex-wrap items-center gap-x-6 gap-y-2`}>
             <span>Jakarta / ID</span>
-            <span>Dari komunitas, untuk komunitas.</span>
+            <span>Dari panitia, untuk siswa.</span>
             <Link href="/" className="inline-flex items-center gap-1.5 transition hover:text-amber">
               Beranda
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />

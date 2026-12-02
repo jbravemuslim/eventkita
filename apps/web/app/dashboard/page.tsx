@@ -9,7 +9,6 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
-  LayoutDashboard,
   LogOut,
   Mail,
   ShieldCheck,
@@ -20,6 +19,7 @@ import { ApiClientError, apiFetch } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { EchoicPage, SectionLabel } from '@/components/echoic/page';
 import { EventTile } from '@/components/echoic/event-tile';
+import { AdminPanel } from '@/components/echoic/admin-panel';
 import { toLandingEvent } from '@/components/echoic/data';
 import styles from '@/components/echoic/subpage.module.css';
 
@@ -195,32 +195,32 @@ export default function DashboardPage() {
   const foundationItems = [
     'Autentikasi cookie httpOnly',
     'Database PostgreSQL + Prisma',
-    'Seed admin, staff, dan acara demo',
-    'API health check',
+    'E-ticket + QR code otomatis',
+    'Email e-ticket via Nodemailer',
   ];
 
   const nextSteps = [
     {
-      title: 'Tiket saya',
+      title: 'Pendaftaran & checkout',
       description:
-        'Daftar tiket dan QR check-in akan muncul di sini setelah checkout tersedia.',
-      phase: 'Fase 3',
+        'Peserta memilih acara sekolah, jenis tiket, dan jumlah tiket langsung dari halaman acara.',
+      phase: 'Aktif',
       icon: Ticket,
     },
     {
-      title: user.role === 'PARTICIPANT' ? 'Riwayat order' : 'Panel admin',
+      title: user.role === 'PARTICIPANT' ? 'E-ticket & email' : 'Verifikasi pembayaran',
       description:
         user.role === 'PARTICIPANT'
-          ? 'Order dan status pembayaran akan tampil di dashboard peserta.'
-          : 'Verifikasi pembayaran, kelola acara, dan laporan akan tersedia di panel admin.',
-      phase: user.role === 'PARTICIPANT' ? 'Fase 3' : 'Fase 4',
-      icon: LayoutDashboard,
+          ? 'E-ticket berisi QR code dikirim ke email dan dapat dibuka dari dashboard.'
+          : 'Panitia dapat menyetujui atau menolak pesanan dari panel verifikasi.',
+      phase: 'Aktif',
+      icon: user.role === 'PARTICIPANT' ? Mail : ShieldCheck,
     },
     {
       title: 'Check-in QR',
       description:
-        'Scanner kamera dan validasi tiket akan tersedia untuk staff di tahap berikutnya.',
-      phase: 'Fase 4',
+        'Panitia memvalidasi kode tiket/QR dan mencatat kehadiran peserta.',
+      phase: 'Aktif',
       icon: ShieldCheck,
     },
   ];
@@ -312,13 +312,13 @@ export default function DashboardPage() {
           </section>
 
           <section>
-            <SectionLabel index="02">Sistem / Fondasi</SectionLabel>
+            <SectionLabel index="02">Sistem / Status</SectionLabel>
             <div className="mt-6 border border-hairline bg-ground-alt p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className={`${styles.label} text-muted`}>Status</p>
                   <p className={`${styles.display} mt-2 text-2xl uppercase leading-none text-ink`}>
-                    Fondasi aktif<span className="text-amber">.</span>
+                    Alur aktif<span className="text-amber">.</span>
                   </p>
                 </div>
                 <CheckCircle2 className="h-7 w-7 shrink-0 text-teal-light" aria-hidden="true" />
@@ -388,7 +388,7 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <SectionLabel index="04">Tiket / Saya</SectionLabel>
             <span className={`${styles.label} ml-auto text-muted`}>
-              {orders.length} tiket
+              {orders.reduce((total, order) => total + order.tickets.length, 0)} tiket
             </span>
           </div>
 
@@ -456,8 +456,8 @@ export default function DashboardPage() {
 
         <section className="mt-20 border-t border-hairline pt-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionLabel index="05">Rencana / Berikutnya</SectionLabel>
-            <span className={`${styles.label} ml-auto text-amber`}>Fase 1 selesai</span>
+            <SectionLabel index="05">Status / Alur</SectionLabel>
+            <span className={`${styles.label} ml-auto text-amber`}>Alur aktif</span>
           </div>
 
           <div className="mt-8 grid border-y border-hairline md:grid-cols-3">
@@ -491,10 +491,10 @@ export default function DashboardPage() {
 
           <div className="mt-10 flex flex-col gap-5 border border-amber/20 bg-amber/10 p-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className={`${styles.display} text-xl uppercase text-amber`}>Fase 1 selesai.</p>
+              <p className={`${styles.display} text-xl uppercase text-amber`}>Alur tiket aktif.</p>
               <p className="mt-1 max-w-xl text-sm leading-6 text-ink-secondary">
-                Berikutnya: event & ticket type API, order, upload bukti, dan verifikasi
-                pembayaran.
+                Dari pendaftaran, e-ticket QR, verifikasi pembayaran, sampai check-in
+                panitia sudah terhubung dalam satu alur.
               </p>
             </div>
             <Button asChild className="w-fit rounded-none text-[10px] uppercase tracking-[0.12em]">
@@ -505,6 +505,8 @@ export default function DashboardPage() {
             </Button>
           </div>
         </section>
+
+        {user.role !== 'PARTICIPANT' ? <AdminPanel /> : null}
       </div>
     </EchoicPage>
   );

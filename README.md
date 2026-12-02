@@ -1,15 +1,34 @@
 # EventKita
 
-Platform pendaftaran dan event ticketing komunitas. Monorepo berisi:
+Platform pendaftaran dan event ticketing untuk acara sekolah dan komunitas. Monorepo berisi:
 
 - `apps/web` — Next.js 16 App Router + Tailwind CSS 4
-- `apps/api` — NestJS 12 + Prisma 6
+- `apps/api` — NestJS 11 + Prisma 6
 - `packages/shared` — tipe dan skema bersama
 - PostgreSQL 16 + Mailpit (development)
-- Dokploy (PaaS self-hosted) + Traefik + Cloudflare Tunnel untuk production
+- CapRover (deployment demo saat ini) / Dokploy (alternatif) + Cloudflare Tunnel
 
-Status saat ini: **Fase 1 — Fondasi**. Autentikasi, database, seed, landing page,
-detail acara, dan dashboard dasar sudah berjalan. Checkout tiket masuk Fase 2–3.
+## Identitas Proyek — Kelompok 10
+
+| Item | Keterangan |
+|---|---|
+| **Judul** | Implementasi Platform PaaS untuk Sistem Tiket Event & Seminar Sekolah |
+| **Konteks** | Panitia acara sekolah (pentas seni, turnamen olahraga, seminar) membutuhkan pendaftaran peserta dan e-ticket/QR otomatis. |
+| **Tech stack** | CapRover / Dokploy + Next.js + NestJS + PostgreSQL + Mailer (Nodemailer) |
+| **Deployment demo** | CapRover di VM Proxmox + Cloudflare Quick Tunnel (sementara) |
+| **Domain** | Menunggu perubahan NS registrar; akses publik memakai Quick Tunnel |
+
+Laporan lengkap: [`docs/LAPORAN_KELOMPOK_10.md`](docs/LAPORAN_KELOMPOK_10.md).
+
+Status demo: alur autentikasi, pendaftaran peserta, checkout tiket, reservasi kuota,
+verifikasi pembayaran, e-ticket QR, email, dan check-in panitia sudah berjalan.
+Fitur utama:
+
+- Autentikasi peserta, staff, dan admin (JWT httpOnly).
+- Event dan jenis tiket dengan kuota serta batas per order.
+- Checkout, reservasi kuota, dan verifikasi pembayaran manual oleh panitia.
+- E-ticket dengan QR code, email otomatis, halaman tiket, dan check-in.
+- Dashboard peserta dan panel admin/staff.
 
 Seluruh situs memakai visual system gelap **Echoic** (ground `#0A0C0E`, ivory
 `#EDE7DC`, amber `#E8913C`, teal `#2E6B72`) dengan tipografi Syne/Sora. Homepage
@@ -69,16 +88,24 @@ Buka:
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@eventkita.local` | `Admin12345!` |
-| Staff | `staff@eventkita.local` | `Staff12345!` |
+| Admin | `admin@eventkita.local` | `<password-admin-demo>` |
+| Staff | `staff@eventkita.local` | `<password-staff-demo>` |
+| Peserta (opsional) | `siswa@eventkita.local` | `<password-peserta-demo>` |
+
+Password demo tidak ditulis di repo publik. Isi lewat environment seed
+(`SEED_*_PASSWORD`) dan bagikan terpisah saat presentasi.
 
 Password di atas hanya untuk development (berasal dari
 `apps/api/.env.example`). Production wajib memakai `SEED_ADMIN_PASSWORD`
-sendiri; `SEED_STAFF_PASSWORD` opsional (kalau kosong, akun staff dilewati).
+sendiri; `SEED_STAFF_PASSWORD` dan `SEED_PARTICIPANT_PASSWORD` opsional (kalau
+kosong, akun tersebut dilewati). Akun peserta hanya dibuat jika
+`SEED_PARTICIPANT_PASSWORD` diisi.
 
-Seed juga membuat empat acara demo: Workshop Produk Digital untuk Komunitas,
-Meetup Komunitas Kreatif, Festival Musik Lokal 2026, dan Seminar Teknologi
-Komunitas 2026. Ganti password dan secret sebelum production.
+Seed juga membuat empat acara demo bertema sekolah: Pentas Seni & Kreativitas
+Siswa 2026, Turnamen Futsal Antar Kelas 2027, Seminar Pendidikan & Literasi
+Digital 2027, dan Workshop Ekstrakurikuler & Kepemimpinan Siswa 2027. Event
+demo lama diubah menjadi `DRAFT` agar tidak tampil di halaman publik. Ganti
+password dan secret sebelum production.
 
 ### Perintah berguna
 
@@ -93,7 +120,7 @@ npm run db:migrate       # Buat/terapkan migrasi saat development
 
 ---
 
-## Struktur API Fase 1
+## Struktur API (ringkas)
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
@@ -104,6 +131,14 @@ npm run db:migrate       # Buat/terapkan migrasi saat development
 | `GET` | `/api/auth/me` | Profil user aktif |
 | `GET` | `/api/events` | Acara publik mendatang |
 | `GET` | `/api/events/:slug` | Detail acara |
+| `POST` | `/api/orders` | Buat pesanan + e-ticket/QR otomatis |
+| `GET` | `/api/orders/mine` | Pesanan milik peserta |
+| `GET` | `/api/orders` | Semua pesanan (staff/admin) |
+| `POST` | `/api/orders/:orderCode/approve` | Verifikasi pembayaran (staff/admin) |
+| `POST` | `/api/orders/:orderCode/reject` | Tolak pesanan (staff/admin) |
+| `GET` | `/api/tickets/:code` | Detail tiket |
+| `GET` | `/api/tickets/:code/qr.png` | Gambar QR tiket |
+| `POST` | `/api/tickets/:code/checkin` | Check-in peserta (staff/admin) |
 
 Autentikasi memakai JWT di cookie `httpOnly`, `SameSite=Lax`, dan `Secure` saat
 `NODE_ENV=production`/`COOKIE_SECURE=true`. Browser mengakses API lewat origin
@@ -112,12 +147,26 @@ dan hanya domain web yang diekspos Traefik/Cloudflare. Tidak ada CORS.
 
 ---
 
-## Deploy production (Dokploy)
+## Deploy production (Dokploy — metode resmi/alternatif)
 
-Metode resmi tugas PaaS: **Dokploy** di VM Proxmox VE, reverse proxy
-**Traefik** milik Dokploy, PostgreSQL sebagai container, dan akses internet
-lewat **Cloudflare Tunnel**. Deploy dilakukan oleh **Dokploy Auto Deploy**
-(webhook GitHub), bukan script deploy manual.
+> **Status demo Kelompok 10 saat ini:** aplikasi berjalan di **CapRover** pada VM
+> Proxmox VE dan diakses publik lewat **Cloudflare Quick Tunnel** karena domain
+> utama masih menunggu perubahan NS di registrar. Dokploy adalah metode resmi
+> yang didokumentasikan di repo ini dan menjadi target migrasi berikutnya.
+
+### CI/CD CapRover (aktif untuk demo)
+
+Push ke `main` memicu [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
+pada self-hosted runner di VM Proxmox. Workflow mendeploy `eventkita-api` lalu
+`eventkita-web` lewat CapRover API (`scripts/ci_deploy.sh`), kemudian menjalankan
+smoke test. Kredensial disimpan sebagai GitHub Actions secrets
+(`CAPROVER_URL`, `CAPROVER_PASSWORD`); jangan commit password ke repo.
+Workflow `ci.yml` tetap menjadi quality gate (typecheck + build).
+
+Metode alternatif/migrasi: **Dokploy** di VM Proxmox VE, reverse proxy **Traefik**
+milik Dokploy, PostgreSQL sebagai container, dan akses internet lewat
+**Cloudflare Tunnel**. Deploy dilakukan oleh **Dokploy Auto Deploy** (webhook
+GitHub), bukan script deploy manual.
 
 Panduan langkah demi langkah (dengan penanda screenshot):
 [`docs/DOKPLOY_DEPLOY.md`](docs/DOKPLOY_DEPLOY.md).
@@ -152,8 +201,11 @@ Panduan langkah demi langkah (dengan penanda screenshot):
 - `COOKIE_SECURE=true` untuk production HTTPS.
 - `APP_ORIGIN` = URL publik aplikasi.
 - `SMTP_HOST/PORT/USER/PASS/FROM` memakai SMTP sungguhan. Mailpit hanya untuk
-  development (`docker-compose.dev.yml`).
+  development (`docker-compose.dev.yml`). Demo Kelompok 10 memakai
+  `mail.nahejbrave.my.id:465` dengan mailbox `eventkita@nahejbrave.my.id`.
 - `SEED_ADMIN_PASSWORD` wajib saat seed; tidak ada password default.
+- `SEED_STAFF_PASSWORD` dan `SEED_PARTICIPANT_PASSWORD` opsional; isi jika
+  membutuhkan akun staff/peserta demo.
 
 Daftar lengkap ada di [`docs/DOKPLOY_DEPLOY.md`](docs/DOKPLOY_DEPLOY.md).
 
@@ -165,6 +217,9 @@ Seed tidak otomatis di production. Dari terminal container API:
 SEED_ADMIN_NAME='Admin EventKita' \
 SEED_ADMIN_EMAIL='admin@example.com' \
 SEED_ADMIN_PASSWORD='<password-kuat>' \
+SEED_STAFF_PASSWORD='<password-staff>' \
+SEED_PARTICIPANT_EMAIL='siswa@example.com' \
+SEED_PARTICIPANT_PASSWORD='<password-peserta>' \
 npm run db:seed
 ```
 
@@ -176,9 +231,9 @@ docker compose -p <app-name> -f docker-compose.dokploy.yml \
   --profile tools run --rm seed
 ```
 
-Seed juga membuat/memperbarui empat event demo dan menimpa setting rekening
-contoh. Review dulu, dan jangan jalankan ulang setelah data production nyata
-diisi.
+Seed juga membuat/memperbarui empat event demo bertema sekolah, mengarsipkan
+event demo lama menjadi `DRAFT`, dan menimpa setting rekening contoh. Review
+dulu, dan jangan jalankan ulang setelah data production nyata diisi.
 
 ### Backup
 
@@ -200,8 +255,11 @@ Jalankan dari direktori compose Dokploy (mis.
 git push origin main
 ```
 
-Dokploy Auto Deploy membangun image baru dan redeploy. Workflow GitHub Actions
-`ci.yml` hanya menjalankan typecheck + build, tidak melakukan deploy.
+Untuk demo CapRover saat ini, `git push origin main` memicu
+`.github/workflows/deploy.yml` (self-hosted runner di VM Proxmox). Workflow
+menjalankan `scripts/ci_deploy.sh` untuk `eventkita-api` lalu `eventkita-web`,
+dan smoke test endpoint. `ci.yml` tetap menjadi quality gate. Jika migrasi ke
+Dokploy, gunakan Auto Deploy dan workflow deploy CapRover tidak dijalankan.
 
 > **Penting untuk scanner kamera:** browser hanya mengizinkan kamera di secure
 > context. Gunakan domain + HTTPS (Cloudflare Tunnel) atau `localhost`. Kalau
@@ -212,17 +270,15 @@ Dokploy Auto Deploy membangun image baru dan redeploy. Workflow GitHub Actions
 
 - [`docs/PROXMOX_DEPLOY.md`](docs/PROXMOX_DEPLOY.md) — Docker Compose + Caddy
   manual (legacy).
-- [`docs/CAPROVER_DEPLOY.md`](docs/CAPROVER_DEPLOY.md) — CapRover (legacy) +
-  Cloudflare Quick Tunnel untuk akses publik sementara (§11).
+- [`docs/CAPROVER_DEPLOY.md`](docs/CAPROVER_DEPLOY.md) — CapRover + Cloudflare
+  Quick Tunnel; metode yang dipakai untuk demo Kelompok 10 saat ini (§11).
 - `docker-compose.yml` dan `deploy/caddy/Caddyfile` hanya untuk metode legacy.
 - `docker-compose.dev.yml` tetap dipakai untuk development lokal.
 
 ---
 
-## Fase berikutnya
+## Roadmap
 
-- **Fase 2:** event & ticket type admin API, order, reservasi kuota atomik,
-  upload bukti, verifikasi pembayaran, tiket, QR, email, check-in.
-- **Fase 3:** checkout peserta, status order, e-ticket, profil.
-- **Fase 4:** dashboard admin, scanner kamera, laporan CSV, staff.
-- **Fase 5:** test kritis, seed demo lengkap, dokumentasi deployment, backup/restore.
+- Migrasi deployment ke Dokploy dan domain tetap setelah NS registrar aktif.
+- Laporan/ekspor peserta, scanner kamera, dan pembayaran otomatis.
+- Hardening keamanan, backup terjadwal, dan monitoring.

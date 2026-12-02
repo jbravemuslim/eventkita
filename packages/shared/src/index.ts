@@ -40,6 +40,12 @@ export interface OrderSummary {
   tickets: TicketSummary[];
 }
 
+export interface AdminOrderSummary extends OrderSummary {
+  participantName: string;
+  participantEmail: string;
+  participantPhone: string | null;
+}
+
 export interface PublicUser {
   id: string;
   name: string;

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
   title: 'Daftar',
-  description: 'Buat akun EventKita untuk menemukan acara dan mengelola tiket komunitasmu.',
+  description: 'Buat akun EventKita untuk mendaftar acara sekolah dan mengelola e-ticketmu.',
   robots: { index: false, follow: false },
 };
 

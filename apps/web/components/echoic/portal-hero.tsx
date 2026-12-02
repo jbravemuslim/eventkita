@@ -158,14 +158,14 @@ export function PortalHero() {
         >
           <span>JAKARTA, ID</span>
           <span className="h-px w-12 bg-hairline" aria-hidden="true" />
-          <span className="text-muted">DARI KOMUNITAS, UNTUK KOMUNITAS</span>
+          <span className="text-muted">DARI SEKOLAH, UNTUK SEKOLAH</span>
         </div>
 
         <img
           id="hero-img"
           ref={imageRef}
           src={heroImage}
-          alt="Suasana acara komunitas yang ramai"
+          alt="Suasana acara sekolah yang ramai"
           width={1920}
           height={1080}
           loading="eager"

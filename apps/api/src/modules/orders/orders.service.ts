@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { OrderSummary, TicketSummary } from '@eventkita/shared';
+import type { AdminOrderSummary, OrderSummary, TicketSummary } from '@eventkita/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailerService } from '../mailer/mailer.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
@@ -175,6 +175,24 @@ export class OrdersService {
     });
 
     return orders.map((order) => this.toSummary(order, order.tickets, order.event));
+  }
+
+  async listAll(): Promise<AdminOrderSummary[]> {
+    const orders = await this.prisma.order.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        event: true,
+        user: { select: { name: true, email: true, phone: true } },
+        tickets: { include: { ticketType: true } },
+      },
+    });
+
+    return orders.map((order) => ({
+      ...this.toSummary(order, order.tickets, order.event),
+      participantName: order.user.name,
+      participantEmail: order.user.email,
+      participantPhone: order.user.phone,
+    }));
   }
 
   async approve(orderCode: string, staffId: string, note?: string) {

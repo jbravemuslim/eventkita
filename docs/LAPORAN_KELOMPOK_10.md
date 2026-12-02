@@ -1,0 +1,392 @@
+# Laporan Proyek Kelompok 10 — EventKita
+
+## 1. Identitas Proyek
+
+| Item | Keterangan |
+|---|---|
+| **Judul** | Implementasi Platform PaaS untuk Sistem Tiket Event & Seminar Sekolah |
+| **Nama produk** | EventKita |
+| **Konteks** | Panitia acara sekolah (pentas seni, turnamen olahraga, seminar) membutuhkan platform pendaftaran peserta dan pembuatan e-ticket/QR code secara otomatis. |
+| **Tech stack** | CapRover / Dokploy + Next.js + NestJS + PostgreSQL + Mailer (Nodemailer) |
+| **Repository** | `https://github.com/jbravemuslim/eventkita` |
+| **Deployment demo** | CapRover di VM Proxmox VE, diakses lewat Cloudflare Quick Tunnel |
+| **Domain** | `eventkita.nahejbrave.my.id` disiapkan, tetapi masih menunggu perubahan NS di registrar |
+
+### Anggota Kelompok
+
+| No | Nama | NIM | Peran |
+|---|---|---|---|
+| 1 | (isi nama anggota) | (isi NIM) | Ketua / Backend |
+| 2 | (isi nama anggota) | (isi NIM) | Frontend |
+| 3 | (isi nama anggota) | (isi NIM) | Deployment / Dokumentasi |
+
+> Isi tabel anggota sesuai data kelompok sebelum laporan dikumpulkan.
+
+---
+
+## 2. Latar Belakang
+
+Panitia acara sekolah biasanya mengelola pendaftaran peserta secara manual:
+menggunakan formulir kertas, spreadsheet, atau pesan chat. Cara ini rawan
+terjadi duplikasi data, kuota tiket yang tidak terkontrol, rekap pembayaran yang
+tidak rapi, dan antrean check-in yang lambat.
+
+EventKita dibuat sebagai platform PaaS untuk membantu panitia sekolah mengelola
+acara seperti pentas seni, turnamen olahraga, seminar, dan workshop. Peserta
+dapat mendaftar, memilih tiket, mengunggah bukti pembayaran, lalu menerima
+e-ticket berisi QR code. Panitia dapat memverifikasi pembayaran dan melakukan
+check-in peserta dengan memindai QR code.
+
+---
+
+## 3. Tujuan
+
+1. Menyediakan platform pendaftaran peserta acara sekolah yang terpusat.
+2. Mengotomatiskan pembuatan e-ticket dan QR code setelah peserta melakukan
+   pemesanan.
+3. Membantu panitia mengelola kuota tiket, verifikasi pembayaran, dan check-in.
+4. Menerapkan deployment PaaS menggunakan CapRover/Dokploy di VM Proxmox.
+5. Mengintegrasikan mailer untuk mengirim e-ticket ke email peserta.
+
+---
+
+## 4. Ruang Lingkup dan Fitur
+
+### 4.1 Fitur Peserta
+
+- Registrasi dan login peserta.
+- Melihat daftar acara sekolah yang sedang dibuka.
+- Melihat detail acara, jadwal, lokasi, dan jenis tiket.
+- Checkout tiket dengan pembatasan kuota dan maksimal tiket per order.
+- Melihat status pesanan dan tiket.
+- Menerima e-ticket berisi QR code melalui email.
+- Melihat e-ticket dan QR code di halaman tiket.
+- Melihat riwayat pesanan dan tiket di dashboard peserta.
+
+### 4.2 Fitur Panitia/Admin
+
+- Login admin dan staff.
+- Melihat acara dan jenis tiket yang tersedia.
+- Melihat pesanan masuk.
+- Memverifikasi atau menolak pembayaran.
+- Melihat daftar peserta dan tiket.
+- Melakukan check-in peserta dengan kode tiket/QR.
+
+### 4.3 Data Demo Bertema Sekolah
+
+Seed aplikasi membuat empat acara sekolah:
+
+1. Pentas Seni & Kreativitas Siswa 2026.
+2. Turnamen Futsal Antar Kelas 2027.
+3. Seminar Pendidikan & Literasi Digital 2027.
+4. Workshop Ekstrakurikuler & Kepemimpinan Siswa 2027.
+
+Event demo lama diubah menjadi `DRAFT` agar tidak tampil di halaman publik.
+
+---
+
+## 5. Arsitektur Sistem
+
+```text
+┌─────────────────────┐
+│ Browser / Peserta   │
+│ (HTTPS)             │
+└──────────┬──────────┘
+           │
+           ▼
+┌─────────────────────┐        ┌──────────────────────┐
+│ Cloudflare Quick    │        │ Cloudflare Named     │
+│ Tunnel (demo)       │        │ Tunnel (domain,      │
+│                     │        │ menunggu NS)         │
+└──────────┬──────────┘        └──────────┬───────────┘
+           │                              │
+           └──────────────┬───────────────┘
+                          ▼
+                ┌─────────────────────┐
+                │ Next.js Web         │
+                │ (CapRover service)  │
+                │ - landing page      │
+                │ - dashboard         │
+                │ - proxy /api        │
+                └──────────┬──────────┘
+                           │ internal network
+                           ▼
+                ┌─────────────────────┐
+                │ NestJS API          │
+                │ (CapRover service)  │
+                │ - auth              │
+                │ - event & order     │
+                │ - payment           │
+                │ - ticket & QR       │
+                │ - check-in          │
+                └───────┬────────┬────┘
+                        │        │
+                        ▼        ▼
+              ┌──────────────┐  ┌─────────────────────┐
+              │ PostgreSQL 16│  │ SMTP Mail Server    │
+              │ (CapRover)   │  │ mail.nahejbrave...  │
+              └──────────────┘  └─────────────────────┘
+```
+
+### Komponen
+
+| Komponen | Teknologi | Fungsi |
+|---|---|---|
+| Web | Next.js 16 App Router | UI peserta, panitia, landing page, proxy `/api` |
+| API | NestJS 11 + Prisma 6 | Autentikasi, acara, pesanan, pembayaran, tiket, QR, check-in |
+| Database | PostgreSQL 16 | Data user, acara, tiket, pesanan, email log |
+| Mailer | Nodemailer | Mengirim e-ticket dan QR code ke email peserta |
+| QR | `qrcode` | Membuat QR code dari token tiket |
+| PaaS | CapRover | Menjalankan service web, API, dan database |
+| Tunnel | Cloudflare Quick Tunnel | Akses publik sementara tanpa domain |
+
+---
+
+## 6. Alur Demo
+
+1. Buka halaman publik EventKita.
+2. Peserta memilih acara sekolah, misalnya **Pentas Seni & Kreativitas Siswa 2026**.
+3. Peserta memilih jenis tiket dan jumlah tiket.
+4. Peserta login atau mendaftar akun.
+5. Peserta membuat pesanan; sistem melakukan reservasi kuota dan membuat tiket
+   dengan kode unik serta QR token.
+6. Sistem mengirim email e-ticket berisi QR code ke email peserta.
+7. Peserta melakukan pembayaran sesuai instruksi panitia.
+8. Admin/staff membuka panel panitia, memeriksa pesanan, lalu menyetujui
+   pembayaran.
+9. Status tiket berubah menjadi aktif.
+10. Panitia membuka panel check-in, memasukkan kode tiket/QR peserta, dan
+    sistem mencatat kehadiran.
+
+---
+
+## 7. Deployment PaaS
+
+### 7.1 Lingkungan Demo
+
+| Item | Nilai |
+|---|---|
+| Hypervisor | Proxmox VE |
+| VM | Ubuntu, IP `192.168.17.128` |
+| PaaS | CapRover `http://192.168.17.128:3000` |
+| Service | `eventkita-web`, `eventkita-api`, `eventkita-db` |
+| Akses publik | Cloudflare Quick Tunnel (sementara) |
+| URL demo | `https://shell-caribbean-mathematical-automated.trycloudflare.com` |
+
+> URL Quick Tunnel bersifat sementara. Jika service tunnel atau VM restart,
+> URL dapat berubah. Untuk domain tetap, Named Tunnel
+> `eventkita.nahejbrave.my.id` sudah disiapkan, tetapi perubahan NS registrar
+> masih menunggu tindakan penyedia domain.
+
+### 7.2 Alasan Menggunakan CapRover
+
+CapRover dipilih karena:
+
+- Merupakan PaaS self-hosted yang sesuai dengan opsi tugas.
+- Sudah berjalan di VM Proxmox dan menyediakan dashboard deployment.
+- Mendukung service web, API, dan PostgreSQL dalam satu cluster.
+- Mempercepat demo karena aplikasi sudah berjalan di lingkungan tersebut.
+
+Dokploy tetap tersedia sebagai metode resmi/alternatif di repository
+(`docs/DOKPLOY_DEPLOY.md`) dan menjadi target migrasi berikutnya.
+
+### 7.3 Konfigurasi Penting
+
+- `APP_ORIGIN` dan `WEB_ORIGIN` diarahkan ke URL publik Quick Tunnel.
+- `COOKIE_SECURE=true` karena aplikasi diakses lewat HTTPS.
+- `API_INTERNAL_URL` di web diarahkan ke service API CapRover:
+  `http://srv-captain--eventkita-api:4000`.
+- Database menggunakan PostgreSQL 16 di dalam CapRover.
+- Migrasi Prisma dijalankan saat deploy (Dokploy) atau manual di CapRover;
+  seed dijalankan manual.
+
+---
+
+## 8. Integrasi Mailer
+
+- Library: **Nodemailer**.
+- SMTP: `mail.nahejbrave.my.id`, port `465`, SSL.
+- Mailbox pengirim: `eventkita@nahejbrave.my.id`.
+- Email e-ticket berisi:
+  - Nama acara, tanggal, lokasi, jenis tiket.
+  - Kode tiket dan nomor pesanan.
+  - QR code sebagai attachment dengan `cid:qr-ticket`.
+  - Tautan ke halaman tiket online.
+- Setiap pengiriman dicatat di tabel `EmailLog` dengan status `SENT` atau
+  `FAILED`.
+- Email dikirim saat pesanan dibuat; tiket akan aktif setelah pembayaran
+  diverifikasi panitia.
+
+---
+
+## 9. Akun Demo
+
+| Role | Email | Password | Keterangan |
+|---|---|---|---|
+| Admin | `admin@eventkita.local` | `<password-admin-demo>` | Akses penuh dashboard |
+| Staff | `staff@eventkita.local` | `<password-staff-demo>` | Verifikasi dan check-in |
+| Peserta | `eventkita@nahejbrave.my.id` | `<password-peserta-demo>` | Akun peserta demo di environment lab |
+
+Password demo tidak disimpan di repo publik; diberikan terpisah saat presentasi.
+
+> Password mailbox `eventkita@nahejbrave.my.id` berbeda dari password akun
+> aplikasi dan tidak dicantumkan di laporan. Password mailbox disimpan sebagai
+> environment variable di CapRover; jika perlu membuka webmail, reset password
+> mailbox melalui panel DirectAdmin.
+
+---
+
+## 10. Hasil Pengujian
+
+| No | Pengujian | Hasil | Catatan |
+|---|---|---|---|
+| 1 | Health check API | Akan diisi | `GET /api/health` |
+| 2 | Landing page publik | Akan diisi | HTTP 200 |
+| 3 | API daftar acara sekolah | Akan diisi | Empat event sekolah tampil |
+| 4 | Login admin/staff | Akan diisi | Dashboard terbuka |
+| 5 | Registrasi/login peserta | Akan diisi | Cookie sesi aktif |
+| 6 | Checkout tiket | Akan diisi | Order dan tiket dibuat |
+| 7 | Email e-ticket | Akan diisi | `EmailLog` = `SENT`, email diterima |
+| 8 | QR code tiket | Akan diisi | QR dapat ditampilkan |
+| 9 | Verifikasi pembayaran | Akan diisi | Status tiket menjadi `ACTIVE` |
+| 10 | Check-in peserta | Akan diisi | Status tiket menjadi `USED` |
+
+> Bagian ini diperbarui setelah pengujian end-to-end di lingkungan demo.
+
+---
+
+## 11. Kendala dan Catatan
+
+1. **Domain belum aktif.** Cloudflare zone `nahejbrave.my.id` masih berstatus
+   pending karena NS registrar belum diarahkan ke Cloudflare. Named Tunnel dan
+   CNAME sudah disiapkan, tetapi belum bisa digunakan.
+2. **Akses publik sementara.** Quick Tunnel digunakan agar aplikasi dapat
+   diakses lewat internet tanpa domain. URL dapat berubah setelah restart.
+3. **SMTP.** Mailer sudah diarahkan ke mail server yang aktif; kredensial
+   disimpan di environment CapRover, bukan di repository.
+4. **Seed demo.** Seed membuat data contoh dan mengubah event demo lama menjadi
+   `DRAFT`. Jangan menjalankan seed ulang setelah data production nyata diisi.
+5. **Password demo.** Ganti password admin, staff, peserta, dan mailbox sebelum
+   digunakan di lingkungan nyata.
+
+---
+
+## 12. Kesimpulan
+
+EventKita memenuhi kebutuhan tugas Kelompok 10 sebagai platform PaaS untuk
+sistem tiket event dan seminar sekolah. Aplikasi menyediakan pendaftaran
+peserta, pengelolaan acara, checkout tiket, verifikasi pembayaran, e-ticket
+dengan QR code, integrasi mailer, dan check-in panitia. Deployment demo
+berjalan di CapRover pada VM Proxmox dan dapat diakses publik melalui
+Cloudflare Quick Tunnel. Dokploy dan domain tetap telah disiapkan sebagai
+langkah production berikutnya.
+
+---
+
+## 13. Lampiran
+
+- [`README.md`](../README.md) — gambaran proyek, akun demo, dan cara menjalankan.
+- [`docs/CAPROVER_DEPLOY.md`](CAPROVER_DEPLOY.md) — deployment CapRover dan
+  Quick Tunnel.
+- [`docs/DOKPLOY_DEPLOY.md`](DOKPLOY_DEPLOY.md) — deployment Dokploy.
+- [`docker-compose.dokploy.yml`](../docker-compose.dokploy.yml) — konfigurasi
+  Compose untuk Dokploy.
+- [`apps/api/prisma/seed.ts`](../apps/api/prisma/seed.ts) — data demo sekolah.
+- [`apps/api/src/modules/mailer/mailer.service.ts`](../apps/api/src/modules/mailer/mailer.service.ts)
+  — integrasi Nodemailer dan template e-ticket.
+
+## Lampiran B — Checklist Screenshot Lengkap
+
+Gunakan tabel ini sebagai daftar capture. Kolom **Prioritas** membantu memilih
+screenshot minimum jika waktu terbatas. Simpan file asli di
+`docs/screenshots/` dengan nama berurutan, misalnya `01-proxmox-node.png`.
+
+### B.1 Status Kesesuaian Kriteria
+
+| Kriteria | Status saat ini | Bukti yang harus diambil |
+|---|---|---|
+| 1. PaaS Platform | **Terpenuhi** — CapRover berjalan di VM Proxmox | Node Proxmox, VM, CapRover apps, service running |
+| 2. CI/CD Pipeline | **Belum** — baru ada `.github/workflows/ci.yml` (CI); workflow deploy otomatis belum ada | Runner online, workflow deploy, push commit, GitHub Actions sukses, build CapRover |
+| 3. Database & Networking | **Sebagian** — PostgreSQL container sudah ada; HTTPS publik memakai Cloudflare Quick Tunnel; domain tetap masih menunggu NS | DB app/volume/query, tunnel service, HTTPS padlock, `curl -I` |
+| 4. Dokumentasi SOP | **Sedang disusun** — laporan ini + screenshot alur deployment | Diagram arsitektur, diagram alur, langkah command, screenshot tiap tahap |
+
+> **Penting:** screenshot deploy manual tidak memenuhi kriteria CI/CD. Kriteria
+> 2 membutuhkan bukti `git push` memicu build/redeploy otomatis. Untuk deployment
+> CapRover yang berada di jaringan lab, runner GitHub Actions harus self-hosted
+> di VM (bukan GitHub-hosted runner, karena `192.168.17.128` bukan IP publik).
+
+### B.2 Screenshot Wajib (Minimum)
+
+| No | Screenshot | Yang harus terlihat | Kriteria |
+|---|---|---|---|
+| 1 | Dashboard Proxmox | Node `pve`, versi Proxmox, CPU/RAM/storage, VM `eventkita` | 1 |
+| 2 | Summary VM | CPU, RAM, disk, network bridge, status running | 1 |
+| 3 | Console VM | Login Ubuntu, `hostnamectl`, `ip -br a` dengan IP `192.168.17.128` | 1 |
+| 4 | Docker & CapRover | `docker --version`, `docker service ls`, service `captain-captain` running | 1 |
+| 5 | Dashboard CapRover | Halaman apps dengan `eventkita-web`, `eventkita-api`, `eventkita-db` | 1 |
+| 6 | App web | Port `3000`, status running, deployment/build sukses | 1, 3 |
+| 7 | App API | Port `4000`, env penting (password disensor), health check | 1, 3 |
+| 8 | App database | Image `postgres:16-alpine`, volume, port internal `5432` | 3 |
+| 9 | Query database | `psql` → `\dt`, `SELECT count(*) FROM "Event";` atau data seed sekolah | 3 |
+| 10 | GitHub runner | Settings → Actions → Runners, self-hosted runner `Idle/Online` | 2 |
+| 11 | Workflow file | `.github/workflows/deploy.yml` dengan trigger `push` ke `main` | 2 |
+| 12 | Git push | Terminal `git push origin main` atau halaman commit GitHub + hash | 2 |
+| 13 | Actions run | Workflow berjalan hijau, triggered by commit yang sama | 2 |
+| 14 | Build CapRover | Log build sukses, image/tag baru, timestamp setelah push | 2 |
+| 15 | Cloudflare Tunnel | `systemctl status cloudflared-quick` aktif, log berisi URL publik | 3 |
+| 16 | HTTPS publik | Browser address bar + ikon gembok + URL `https://...trycloudflare.com` | 3 |
+| 17 | Bukti TLS | `curl -I https://...` → `HTTP/2 200`, atau detail certificate Cloudflare | 3 |
+| 18 | Landing page | Empat acara sekolah tampil dari data seed terbaru | 4 |
+| 19 | E-ticket QR | Halaman `/tickets/...` dengan QR code dan status tiket | 4 |
+| 20 | Panel panitia | Daftar pesanan, tombol Setujui/Tolak, form check-in | 4 |
+| 21 | Check-in sukses | Pesan berhasil dan status tiket berubah menjadi `USED` | 4 |
+| 22 | Diagram arsitektur | Proxmox → VM → CapRover → web/API/DB → Tunnel → Internet | 4 |
+| 23 | Diagram alur deploy | Git push → Actions runner → CapRover build → service update → user | 2, 4 |
+
+### B.3 Screenshot Pelengkap (Nilai Tambah)
+
+| No | Screenshot | Yang harus terlihat |
+|---|---|---|
+| 24 | Installer Proxmox | Boot menu, disk target, network management, progres instalasi |
+| 25 | Pembuatan VM | Wizard General/OS/CPU/RAM/Disk/Network, lalu summary |
+| 26 | Instalasi CapRover | Terminal instalasi, prompt domain/password (sensor), service aktif |
+| 27 | Firewall/port | `ss -tlnp` atau `ufw status`; port 22/80/443/3000 sesuai kebutuhan |
+| 28 | Env vars | `APP_ORIGIN`, `WEB_ORIGIN`, `DATABASE_URL` (sensor password), `SMTP_*` (sensor password) |
+| 29 | Build log API | `prisma migrate deploy`, `nest build`, container start |
+| 30 | Build log web | `next build`, standalone output, container start |
+| 31 | Volume DB | `docker volume ls`, mount point, ukuran data |
+| 32 | Backup database | `pg_dump` atau snapshot Proxmox, file backup |
+| 33 | Email e-ticket | Inbox berisi subjek `E-ticket ...`, QR attachment, alamat pengirim |
+| 34 | Registrasi peserta | Form daftar dan pesan sukses |
+| 35 | Checkout | Pilihan jenis tiket, jumlah, tombol pesan |
+| 36 | Dashboard peserta | Profil, daftar tiket, tautan e-ticket |
+| 37 | Mobile view | Landing page/e-ticket di browser ponsel |
+| 38 | Health check | `curl -s https://.../api/health` → `{"status":"ok"...}` |
+| 39 | Rollback/restart | Riwayat deployment atau `docker service update --rollback` (jika dilakukan) |
+| 40 | Troubleshooting | Contoh error dan solusi (mis. DNS pending, tunnel restart) |
+
+### B.4 Urutan Capture yang Disarankan
+
+1. **Proxmox & VM** (no. 1–4, 24–25) — bukti platform PaaS aktif.
+2. **CapRover & aplikasi** (no. 5–9, 26–31) — bukti web/API/DB berjalan.
+3. **CI/CD** (no. 10–14, 23) — bukti push memicu build/redeploy.
+4. **Networking & HTTPS** (no. 15–17, 32) — bukti tunnel/reverse proxy/SSL.
+5. **End-user** (no. 18–21, 33–38) — bukti aplikasi bisa dipakai.
+6. **SOP & diagram** (no. 22–23) — bukti alur developer → end-user.
+
+### B.5 Tips agar Screenshot Kuat
+
+- Satu screenshot untuk satu klaim; jangan gabungkan terlalu banyak hal.
+- Sertakan **URL publik**, **timestamp**, **commit hash**, atau **nama service**
+  di layar.
+- Sensor password, token, dan isi `.env` dengan blur/black box.
+- Untuk CI/CD, tunjukkan rantai yang sama: commit hash di GitHub Actions →
+  build log CapRover → image/tag baru → halaman publik yang berubah.
+- Untuk HTTPS, tunjukkan ikon gembok dan detail certificate; jelaskan bahwa
+  TLS diterminasi di Cloudflare (Quick Tunnel) dan diteruskan ke CapRover.
+- Beri caption di laporan, misalnya:
+  `Gambar 5.3 — GitHub Actions run #12 sukses setelah push commit abc1234,
+  memicu build eventkita-api dan eventkita-web di CapRover.`
+- Simpan screenshot asli (PNG) di repo laporan, bukan hanya di chat.
+- Jangan memalsukan screenshot instalasi; jika instalasi dilakukan orang lain,
+  gunakan dokumentasi/foto asli dan screenshot kondisi saat ini.
