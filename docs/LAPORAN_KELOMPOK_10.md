@@ -171,7 +171,7 @@ Event demo lama diubah menjadi `DRAFT` agar tidak tampil di halaman publik.
 | PaaS | CapRover `http://192.168.17.128:3000` |
 | Service | `eventkita-web`, `eventkita-api`, `eventkita-db` |
 | Akses publik | Cloudflare Quick Tunnel (sementara) |
-| URL demo | `https://shell-caribbean-mathematical-automated.trycloudflare.com` |
+| URL demo | `https://july-cruise-reviews-asks.trycloudflare.com` |
 
 > URL Quick Tunnel bersifat sementara. Jika service tunnel atau VM restart,
 > URL dapat berubah. Untuk domain tetap, Named Tunnel
@@ -197,8 +197,9 @@ Dokploy tetap tersedia sebagai metode resmi/alternatif di repository
 - `API_INTERNAL_URL` di web diarahkan ke service API CapRover:
   `http://srv-captain--eventkita-api:4000`.
 - Database menggunakan PostgreSQL 16 di dalam CapRover.
-- Migrasi Prisma dijalankan saat deploy (Dokploy) atau manual di CapRover;
-  seed dijalankan manual.
+- Migrasi Prisma dan seed dijalankan manual di container API CapRover;
+  untuk deployment baru jalankan `npm run db:deploy` sebelum seed. Langkah
+  lengkap ada di README.
 
 ---
 
@@ -240,18 +241,37 @@ Password demo tidak disimpan di repo publik; diberikan terpisah saat presentasi.
 
 | No | Pengujian | Hasil | Catatan |
 |---|---|---|---|
-| 1 | Health check API | Akan diisi | `GET /api/health` |
-| 2 | Landing page publik | Akan diisi | HTTP 200 |
-| 3 | API daftar acara sekolah | Akan diisi | Empat event sekolah tampil |
-| 4 | Login admin/staff | Akan diisi | Dashboard terbuka |
-| 5 | Registrasi/login peserta | Akan diisi | Cookie sesi aktif |
-| 6 | Checkout tiket | Akan diisi | Order dan tiket dibuat |
-| 7 | Email e-ticket | Akan diisi | `EmailLog` = `SENT`, email diterima |
-| 8 | QR code tiket | Akan diisi | QR dapat ditampilkan |
-| 9 | Verifikasi pembayaran | Akan diisi | Status tiket menjadi `ACTIVE` |
-| 10 | Check-in peserta | Akan diisi | Status tiket menjadi `USED` |
+| 1 | Health check API | **Berhasil** | `GET /api/health` -> HTTP 200, `{"status":"ok","database":"up"}` |
+| 2 | Landing page publik | **Berhasil** | HTTP 200, empat acara sekolah tampil |
+| 3 | API daftar acara sekolah | **Berhasil** | 4 event `PUBLISHED`; 4 event demo lama `DRAFT` |
+| 4 | Login admin/staff | **Berhasil** | Admin dan staff login HTTP 200; staff dapat membaca daftar pesanan |
+| 5 | Registrasi/login peserta | **Berhasil** | Registrasi HTTP 201; login peserta HTTP 200 dan cookie sesi aktif |
+| 6 | Checkout tiket | **Berhasil** | Order `EVT-DYKZC2NK`, 1 tiket, total Rp25.000 |
+| 7 | Email e-ticket | **Berhasil** | `EmailLog` = `SENT`; email ditemukan di IMAP dengan lampiran `e-ticket-TKT-CQTSWLQZLN.png` |
+| 8 | QR code tiket | **Berhasil** | Endpoint mengembalikan PNG 480x480; akses tanpa login 401 |
+| 9 | Verifikasi pembayaran | **Berhasil** | Order menjadi `PAID`; tiket menjadi `ACTIVE` |
+| 10 | Check-in peserta | **Berhasil** | Tiket menjadi `USED`; check-in tercatat; percobaan ulang 409 |
 
-> Bagian ini diperbarui setelah pengujian end-to-end di lingkungan demo.
+Pengujian dilakukan pada URL Quick Tunnel aktif, commit `4afb0ed`, dan pipeline
+run `46815740643`. Data uji: order `EVT-DYKZC2NK`, tiket
+`TKT-CQTSWLQZLN`, event **Pentas Seni & Kreativitas Siswa 2026**.
+
+### 10.1 Bukti Pipeline CI/CD
+
+| Item | Nilai |
+|---|---|
+| Workflow | `.github/workflows/deploy.yml` |
+| Runner | self-hosted `localhost`, label `eventkita` |
+| Commit uji | `4afb0ed` - `fix: return ticket QR as binary PNG` |
+| GitHub Actions run | `46815740643` - API, web, dan smoke test sukses |
+| Run fitur awal | `46813772383` - commit `bc8a7f5` juga sukses |
+| Image aktif | `img-captain-eventkita-api:13`, `img-captain-eventkita-web:9` |
+| Bukti | GitHub Actions hijau + build log CapRover + smoke test HTTP 200 |
+
+Pipeline berjalan karena `git push` ke `main` memicu self-hosted runner di VM
+Proxmox. Runner mendeploy API lalu web lewat CapRover API, kemudian menguji
+halaman publik dan endpoint health. Ini memenuhi kriteria CI/CD, bukan deploy
+manual.
 
 ---
 
@@ -268,6 +288,12 @@ Password demo tidak disimpan di repo publik; diberikan terpisah saat presentasi.
    `DRAFT`. Jangan menjalankan seed ulang setelah data production nyata diisi.
 5. **Password demo.** Ganti password admin, staff, peserta, dan mailbox sebelum
    digunakan di lingkungan nyata.
+6. **QR endpoint.** Sebelum perbaikan, endpoint mengembalikan JSON Buffer.
+   Sudah diperbaiki menjadi PNG pada commit `4afb0ed` dan diuji ulang:
+   `200 image/png`, 480x480, akses tanpa login `401`.
+7. **Migrasi/seed manual.** Pipeline CapRover belum menjalankan migrasi atau
+   seed otomatis. Untuk deployment baru, jalankan `npm run db:deploy` lalu seed
+   di container API. Ini bisa dijadikan peningkatan pipeline berikutnya.
 
 ---
 
@@ -277,9 +303,10 @@ EventKita memenuhi kebutuhan tugas Kelompok 10 sebagai platform PaaS untuk
 sistem tiket event dan seminar sekolah. Aplikasi menyediakan pendaftaran
 peserta, pengelolaan acara, checkout tiket, verifikasi pembayaran, e-ticket
 dengan QR code, integrasi mailer, dan check-in panitia. Deployment demo
-berjalan di CapRover pada VM Proxmox dan dapat diakses publik melalui
-Cloudflare Quick Tunnel. Dokploy dan domain tetap telah disiapkan sebagai
-langkah production berikutnya.
+berjalan di CapRover pada VM Proxmox, dapat diakses publik melalui Cloudflare
+Quick Tunnel, dan sudah memiliki pipeline CI/CD: `git push` memicu self-hosted
+runner GitHub Actions untuk build/redeploy API dan web. Dokploy dan domain
+tetap telah disiapkan sebagai langkah production berikutnya.
 
 ---
 
@@ -306,14 +333,14 @@ screenshot minimum jika waktu terbatas. Simpan file asli di
 | Kriteria | Status saat ini | Bukti yang harus diambil |
 |---|---|---|
 | 1. PaaS Platform | **Terpenuhi** — CapRover berjalan di VM Proxmox | Node Proxmox, VM, CapRover apps, service running |
-| 2. CI/CD Pipeline | **Belum** — baru ada `.github/workflows/ci.yml` (CI); workflow deploy otomatis belum ada | Runner online, workflow deploy, push commit, GitHub Actions sukses, build CapRover |
-| 3. Database & Networking | **Sebagian** — PostgreSQL container sudah ada; HTTPS publik memakai Cloudflare Quick Tunnel; domain tetap masih menunggu NS | DB app/volume/query, tunnel service, HTTPS padlock, `curl -I` |
-| 4. Dokumentasi SOP | **Sedang disusun** — laporan ini + screenshot alur deployment | Diagram arsitektur, diagram alur, langkah command, screenshot tiap tahap |
+| 2. CI/CD Pipeline | **Terpenuhi** - `.github/workflows/deploy.yml` sukses di self-hosted runner; image `eventkita-api:13` dan `eventkita-web:9` | Runner online, workflow deploy, push commit, GitHub Actions sukses, build CapRover |
+| 3. Database & Networking | **Terpenuhi untuk demo** - PostgreSQL container + HTTPS Cloudflare Quick Tunnel; domain tetap masih menunggu NS | DB app/volume/query, tunnel service, HTTPS padlock, `curl -I` |
+| 4. Dokumentasi SOP | **Dokumen siap; screenshot menyusul** - laporan + checklist + diagram | Diagram arsitektur, diagram alur, langkah command, screenshot tiap tahap |
 
-> **Penting:** screenshot deploy manual tidak memenuhi kriteria CI/CD. Kriteria
-> 2 membutuhkan bukti `git push` memicu build/redeploy otomatis. Untuk deployment
-> CapRover yang berada di jaringan lab, runner GitHub Actions harus self-hosted
-> di VM (bukan GitHub-hosted runner, karena `192.168.17.128` bukan IP publik).
+> **Catatan:** pipeline memakai self-hosted runner karena CapRover berada di
+> jaringan lab (`192.168.17.128`). Runner GitHub-hosted tidak dapat menjangkau
+> alamat privat tersebut. Bukti CI/CD ada pada run `46815740643` dan
+> `46813772383`.
 
 ### B.2 Screenshot Wajib (Minimum)
 
@@ -385,8 +412,8 @@ screenshot minimum jika waktu terbatas. Simpan file asli di
 - Untuk HTTPS, tunjukkan ikon gembok dan detail certificate; jelaskan bahwa
   TLS diterminasi di Cloudflare (Quick Tunnel) dan diteruskan ke CapRover.
 - Beri caption di laporan, misalnya:
-  `Gambar 5.3 — GitHub Actions run #12 sukses setelah push commit abc1234,
-  memicu build eventkita-api dan eventkita-web di CapRover.`
+  `Gambar 5.3 - GitHub Actions run 46815740643 sukses setelah push commit
+  4afb0ed, memicu build eventkita-api dan eventkita-web di CapRover.`
 - Simpan screenshot asli (PNG) di repo laporan, bukan hanya di chat.
 - Jangan memalsukan screenshot instalasi; jika instalasi dilakukan orang lain,
   gunakan dokumentasi/foto asli dan screenshot kondisi saat ini.
